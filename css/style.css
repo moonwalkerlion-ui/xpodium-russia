@@ -1983,24 +1983,6 @@ body.has-page-bg .info-sections {
 .home-rx-looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 16px); min-width: 0; }
 .home-rx-looks figure { margin: 0; overflow: hidden; border: 1px solid #444740; border-radius: 10px; background: #232621; }
 .home-rx-looks img { display: block; width: 100%; height: auto; }
-.home-rx-picture { position: relative; isolation: isolate; }
-.home-rx-leggings {
-  position: absolute;
-  inset: 6% 38.7% 41.8% 34.8%;
-  overflow: hidden;
-  border-radius: 12%;
-  /* Keep the leggings and crop the model's hands from the catalog photo. */
-  clip-path: polygon(17% 0, 78% 0, 82% 11%, 100% 13%, 100% 100%, 0 100%, 0 13%, 11% 11%);
-  mix-blend-mode: multiply;
-}
-.home-rx-leggings img {
-  position: absolute;
-  top: -89.5%;
-  left: 50%;
-  width: 424%;
-  max-width: none;
-  transform: translateX(-50%);
-}
 .home-rx-looks figcaption { padding: 10px 6px; color: #f7f7f3; font-size: 13px; font-weight: 700; text-align: center; }
 .home-rx-looks:hover figure, .home-rx-looks:focus-visible figure { border-color: #b5c990; }
 .rx-action {
