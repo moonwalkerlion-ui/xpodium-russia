@@ -1960,9 +1960,9 @@ body.has-page-bg .info-sections {
 
 .home-rx {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 360px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: center;
-  gap: clamp(24px, 5vw, 72px);
+  gap: clamp(24px, 4vw, 52px);
   max-width: 1280px;
   margin: clamp(20px, 4vw, 56px) auto;
   padding: clamp(24px, 4.5vw, 64px);
@@ -1971,18 +1971,21 @@ body.has-page-bg .info-sections {
 }
 .home-rx h2 {
   font-family: var(--font-display);
-  font-size: clamp(40px, 5.2vw, 79px);
+  font-size: clamp(38px, 4.4vw, 64px);
   line-height: .99;
   font-weight: 400;
-  max-width: 13ch;
+  max-width: 15ch;
   margin: 0 0 18px;
 }
 .home-rx h2 span { color: #d3eaa1; white-space: nowrap; }
 .home-rx-copy p { margin: 0 0 16px; max-width: 49ch; line-height: 1.55; color: #e2e4dc; }
 .home-rx-items { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 23px; }
 .home-rx-items li { border: 1px solid #52564d; border-radius: 100px; padding: 5px 11px; font-size: 13px; }
-.home-rx-photo { display: block; }
-.home-rx-photo img { display: block; width: 100%; height: auto; }
+.home-rx-looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.2vw, 16px); min-width: 0; }
+.home-rx-looks figure { margin: 0; overflow: hidden; border: 1px solid #444740; border-radius: 10px; background: #232621; }
+.home-rx-looks img { display: block; width: 100%; height: auto; }
+.home-rx-looks figcaption { padding: 10px 6px; color: #f7f7f3; font-size: 13px; font-weight: 700; text-align: center; }
+.home-rx-looks:hover figure, .home-rx-looks:focus-visible figure { border-color: #b5c990; }
 .rx-action {
   display: inline-flex;
   align-items: center;
@@ -2007,7 +2010,6 @@ body.has-page-bg .info-sections {
 .rx-groups button.rx-added::after { content: ' ✓'; }
 .rx-builder-footer { justify-content: space-between; gap: 12px; margin-top: 16px; }
 .rx-builder-footer p { margin: 0; font-weight: 700; }
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .home-rx { grid-template-columns: 1fr; }
-  .home-rx-photo { max-width: 360px; width: 100%; justify-self: center; }
 }
