@@ -25,6 +25,7 @@ try {
 
 function saveCart() {
   try { sessionStorage.setItem('brand_cart', JSON.stringify(CART)); } catch(e) {}
+  document.dispatchEvent(new Event('shop:cart-changed'));
 }
 
 // --- Загрузка каталога ---
@@ -221,8 +222,9 @@ async function openProductModal(productId) {
       ).join('')}</div>`
     : '';
 
-  // Блок "Вам ещё может понравиться" — показываем товары из противоположной категории
-  const recommendationsHtml = buildRecommendations(p);
+  const isRxSelection = document.getElementById('rxBuilder')?.hidden === false && Boolean(rxGroupFor(p.id));
+  // В подборке RX после выбора возвращаем покупателя к группам комплекта.
+  const recommendationsHtml = isRxSelection ? null : buildRecommendations(p);
   const promoHtml = machinePromoLine(p);
   const chartHtml = sizeChartHtml(getSizeChart(p));
 
@@ -435,7 +437,11 @@ async function openProductModal(productId) {
     if (getPriceFor(p, selectedSize) <= 0) return;
     addToCart(p, selectedSize, selectedColor);
     closeModal();
-    openCart();
+    if (isRxSelection) {
+      document.getElementById('rxCart').focus({ preventScroll: true });
+    } else {
+      openCart();
+    }
   });
 }
 
@@ -1324,11 +1330,60 @@ function getAppliedPromoPercent() {
   return found ? (found.percent || 0) : 0;
 }
 
+const RX_PERCENT = 15;
+const RX_GROUPS = {
+  backpack: { label: 'Рюкзак', ids: ['backpack-1-0', 'backpack-2-0', 'backpack-medium-small', 'mini-backpack'] },
+  grips: { label: 'Накладки', ids: [
+    'elite-sticky-grips', 'xpodium-sticky-grips', 'xpodium-carbon-grips', 'xpodium-carbon-grips-with-hole',
+    'xpodium-3-0-grip-black', 'xpodium-3-0-grip-white', 'suede-grip', 'suede-grip-with-hole'
+  ] },
+  knees: { label: 'Наколенники', ids: ['knee-sleeves-1-0', 'knee-sleeves-2-0', 'knee-sleeves-3-0', 'ultra-knee-leeves'] },
+  belt: { label: 'Тяжелоатлетический пояс', ids: ['pr-belt'] },
+  top: { label: 'Футболка или топ', ids: [
+    'pro-t-shirts', 'light-fit-t-shirt', 'girls-t-shirts', 'oversized-shirts', 'oversized-shirts-big-logo',
+    'oversized-shirts-small-logo', 'sports-bra', 'pro-vest', 'girls-vest'
+  ] },
+  bottom: { label: 'Шорты или леггинсы', ids: [
+    'shorts-1-0', 'shorts-2-0', 'shorts-3-0', 'compression-shorts', 'leggings-long', 'leggings-short'
+  ] }
+};
+const RX_GROUP_BY_ID = new Map(Object.entries(RX_GROUPS).flatMap(([group, { ids }]) => ids.map(id => [id, group])));
+
+function rxGroupFor(id) {
+  return RX_GROUP_BY_ID.get(id);
+}
+
+function rxCartStatus() {
+  const groups = Object.fromEntries(Object.keys(RX_GROUPS).map(key => [key, []]));
+  for (const item of CART) {
+    const group = rxGroupFor(item.id);
+    if (group && item.price > 0 && item.qty > 0) groups[group].push(item);
+  }
+  const quantities = Object.fromEntries(Object.entries(groups).map(([key, items]) =>
+    [key, items.reduce((total, item) => total + item.qty, 0)]));
+  const count = Math.min(...Object.values(quantities));
+  let subtotal = 0;
+  // По одной позиции из каждой категории на комплект. При избытке берем более дорогие позиции.
+  if (count) {
+    for (const items of Object.values(groups)) {
+      let remaining = count;
+      for (const item of items.sort((a, b) => b.price - a.price)) {
+        const quantity = Math.min(item.qty, remaining);
+        subtotal += quantity * item.price;
+        remaining -= quantity;
+        if (!remaining) break;
+      }
+    }
+  }
+  return { quantities, count, subtotal, discount: Math.round(subtotal * RX_PERCENT / 100) };
+}
+
 function cartCalculations() {
   const subtotal = CART.reduce((s, i) => s + i.price * i.qty, 0);
+  const rx = rxCartStatus();
   const discountableSubtotal = CART
     .filter(i => !cartItemExcluded(i))
-    .reduce((s, i) => s + i.price * i.qty, 0);
+    .reduce((s, i) => s + i.price * i.qty, 0) - rx.subtotal;
   const hasExcluded = CART.some(cartItemExcluded);
 
   const autoPercent = findAutoDiscountPercent(discountableSubtotal);
@@ -1345,7 +1400,7 @@ function cartCalculations() {
   }
 
   const discountAmount = Math.round(discountableSubtotal * appliedPercent / 100);
-  const total = subtotal - discountAmount;
+  const total = subtotal - discountAmount - rx.discount;
 
   // Следующий уровень (для подсказки «доберите до...») — только если в корзине есть что-то кроме тренажёров
   // и только если он даст больше, чем уже применённая скидка
@@ -1355,7 +1410,8 @@ function cartCalculations() {
 
   return {
     subtotal,
-    discountableSubtotal, // сумма без тренажёров — от неё считается скидка
+    rx,
+    discountableSubtotal, // сумма без тренажёров и позиций со скидкой RX
     hasExcluded,          // в корзине есть тренажёры
     appliedSource,        // 'auto' | 'promo' | null
     appliedPercent,
@@ -1618,12 +1674,13 @@ function renderCart() {
   }
 
   // Блок промокода (либо форма ввода, либо «применён»)
+  const promoCoveredByRx = calc.rx.count > 0 && calc.discountableSubtotal === 0;
   let promoBlock;
   if (APPLIED_PROMO) {
     promoBlock = `
       <div class="cart-promo-applied" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:12px;background:#0a0a0a;color:#fff;border-radius:6px;font-size:14px;">
         <span><strong>${APPLIED_PROMO.code}</strong> — ${calc.promoPercent > 0
-          ? (calc.appliedSource === 'promo' || calc.discountableSubtotal === 0
+          ? (promoCoveredByRx ? 'скидка RX уже применена к комплекту' : calc.appliedSource === 'promo' || calc.discountableSubtotal === 0
               ? `скидка ${calc.promoPercent}%`
               : `скидка ${calc.promoPercent}%<span style="display:block;font-size:12px;opacity:0.7;margin-top:2px;">Не суммируется: применена скидка от суммы заказа</span>`)
           : 'бонус к заказу'}</span>
@@ -1648,7 +1705,7 @@ function renderCart() {
   const excludedNote = calc.hasExcluded
     ? `<div style="font-size:12px;color:#888;margin-top:6px;">${calc.appliedSource === 'promo' ? 'Скидка по промокоду не распространяется' : (calc.promoPercent > 0 ? 'Скидки не распространяются' : 'Скидка от суммы заказа не распространяется')} на тренажёры</div>`
     : '';
-  if (calc.appliedPercent > 0) {
+  if (calc.appliedPercent > 0 || calc.rx.discount > 0) {
     const label = calc.appliedSource === 'promo'
       ? `Скидка по промокоду (−${calc.appliedPercent}%)`
       : `Скидка от суммы заказа (−${calc.appliedPercent}%)`;
@@ -1658,10 +1715,14 @@ function renderCart() {
           <span>Сумма заказа:</span>
           <span>${formatPrice(calc.subtotal)}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;color:#0a8a3e;font-weight:500;">
+        ${calc.rx.discount > 0 ? `<div style="display:flex;justify-content:space-between;color:#0a8a3e;font-weight:500;">
+          <span>Скидка RX (−${RX_PERCENT}%)</span>
+          <span>−${formatPrice(calc.rx.discount)}</span>
+        </div>` : ''}
+        ${calc.appliedPercent > 0 ? `<div style="display:flex;justify-content:space-between;color:#0a8a3e;font-weight:500;">
           <span>${label}:</span>
           <span>−${formatPrice(calc.discountAmount)}</span>
-        </div>
+        </div>` : ''}
         ${excludedNote}
       </div>
     `;
@@ -1763,21 +1824,25 @@ function buildOrderBody(calc, withForm) {
   if (APPLIED_PROMO) {
     if (calc.promoPercent > 0) {
       const note = calc.appliedSource === 'promo' ? ''
-        : (calc.discountableSubtotal > 0 ? ', не суммируется' : ', на тренажёры не действует');
+        : (calc.discountableSubtotal > 0 ? ', не суммируется' : calc.rx.count ? ', применена скидка RX' : ', на тренажёры не действует');
       body += `Промокод: ${APPLIED_PROMO.code} (скидка ${calc.promoPercent}%${note})\n`;
     } else {
       body += `Промокод: ${APPLIED_PROMO.code} (бонус к заказу)\n`;
     }
   }
 
-  if (calc.appliedPercent > 0) {
+  if (calc.appliedPercent > 0 || calc.rx.discount > 0) {
     body += `\nСумма заказа: ${plainPrice(calc.subtotal)}\n`;
+  }
+  if (calc.rx.discount > 0) {
+    body += `Скидка RX (−${RX_PERCENT}%, комплектов: ${calc.rx.count}): −${plainPrice(calc.rx.discount)}\n`;
+  }
+  if (calc.appliedPercent > 0) {
     body += `${calc.appliedSource === 'promo' ? 'Скидка по промокоду' : 'Скидка от суммы заказа'}: −${calc.appliedPercent}% (−${plainPrice(calc.discountAmount)})`;
     body += calc.hasExcluded ? `, без учёта тренажёров\n` : `\n`;
-    body += `Итого: ${plainPrice(calc.total)}\n`;
-  } else {
-    body += `\nИтого: ${plainPrice(calc.total)}\n`;
   }
+  const hasDiscount = calc.appliedPercent > 0 || calc.rx.discount > 0;
+  body += `${hasDiscount ? '' : '\n'}Итого: ${plainPrice(calc.total)}\n`;
 
   if (withForm) body += `\nИмя: \nГород: \nАдрес доставки: \nСпособ оплаты: `;
   return body;

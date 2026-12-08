@@ -20,6 +20,10 @@ const collections = {
   'deep-blue': {
     title: 'Глубокий синий',
     matches: product => Boolean(deepBlueCollectionColor(product))
+  },
+  rx: {
+    title: 'XPODIUM RX-комплект',
+    matches: product => Boolean(rxGroupFor(product.id)) && product.in_stock !== false && getMinPrice(product) > 0
   }
 };
 
@@ -29,13 +33,15 @@ const state = {
   sort: 'default',
   gender: 'all',  // 'all' | 'men' | 'women' — фильтр пола для одежды
   equip: 'all',   // 'all' | 'functional' | 'strength' — подкатегория оборудования
+  rxGroup: 'all',
 };
 
 // Парсим query string
 const params = new URLSearchParams(location.search);
 const collectionKey = params.get('collection');
 const activeCollection = Object.hasOwn(collections, collectionKey) ? collections[collectionKey] : null;
-if (params.get('cat')) state.category = params.get('cat');
+const isRxCollection = collectionKey === 'rx';
+if (!isRxCollection && params.get('cat')) state.category = params.get('cat');
 if (params.get('gender')) state.gender = params.get('gender');
 if (params.get('sub')) state.equip = params.get('sub');
 
@@ -83,6 +89,10 @@ function initCatalog(products) {
   });
 
   const catList = document.getElementById('filterCategories');
+  if (isRxCollection) {
+    catList.closest('.filter-group').hidden = true;
+    initRxBuilder();
+  }
   let catHtml = `<label><input type="radio" name="cat" value="all" ${state.category === 'all' ? 'checked' : ''}> Все <span class="filter-count">${collectionProducts.length}</span></label>`;
   Object.keys(CATEGORY_RU).forEach(key => {
     if (!catCounts[key]) return;
@@ -143,7 +153,7 @@ function updateTitle() {
   const s = document.getElementById('shopSubtitle');
   if (activeCollection) {
     t.textContent = activeCollection.title;
-    s.textContent = state.category === 'all' ? '' : CATEGORY_RU[state.category] || '';
+    s.textContent = isRxCollection ? 'Собери свой комплект и получи скидку 15%' : CATEGORY_RU[state.category] || '';
     return;
   }
   if (state.category === 'all') {
@@ -165,6 +175,42 @@ function updateTitle() {
     t.textContent = CATEGORY_RU[state.category] || 'Каталог';
     s.textContent = '';
   }
+}
+
+function initRxBuilder() {
+  const builder = document.getElementById('rxBuilder');
+  const groups = document.getElementById('rxGroups');
+  const progress = document.getElementById('rxProgress');
+  const choices = { all: { label: 'Все товары RX' }, ...RX_GROUPS };
+  groups.innerHTML = Object.entries(choices).map(([key, { label }]) =>
+    `<button type="button" data-rx-group="${key}" aria-controls="shopGrid">${label}</button>`).join('');
+
+  function updateProgress() {
+    const { quantities, discount } = rxCartStatus();
+    const filled = Object.values(quantities).filter(quantity => quantity > 0).length;
+    groups.querySelectorAll('button').forEach(button => {
+      const key = button.dataset.rxGroup;
+      const added = quantities[key] > 0;
+      button.setAttribute('aria-pressed', String(key === state.rxGroup));
+      button.classList.toggle('rx-added', added);
+      button.setAttribute('aria-label', `${choices[key].label}${added ? ' · в корзине' : ''}`);
+    });
+    progress.textContent = discount
+      ? `Комплект собран. Экономия ${formatPrice(discount)}`
+      : `Собрано ${filled} из ${Object.keys(RX_GROUPS).length} категорий`;
+  }
+
+  groups.addEventListener('click', event => {
+    const button = event.target.closest('[data-rx-group]');
+    if (!button) return;
+    state.rxGroup = button.dataset.rxGroup;
+    updateProgress();
+    render();
+  });
+  document.getElementById('rxCart').addEventListener('click', openCart);
+  document.addEventListener('shop:cart-changed', updateProgress);
+  updateProgress();
+  builder.hidden = false;
 }
 
 // Управление видимостью и состоянием табов "пол"
@@ -216,6 +262,7 @@ function matchesGender(p) {
 
 function matchesFilters(p) {
   if (activeCollection && !activeCollection.matches(p)) return false;
+  if (isRxCollection && state.rxGroup !== 'all' && rxGroupFor(p.id) !== state.rxGroup) return false;
   // Категория «Одежда» — особый случай (учитываем унисекс из других категорий)
   if (state.category === 'apparel') {
     if (state.gender === 'all') {

@@ -1957,3 +1957,57 @@ body.has-page-bg .info-sections {
   color: #fff;
 }
 .pm-add:disabled { opacity: .48; cursor: default; }
+
+.home-rx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 360px);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  max-width: 1280px;
+  margin: clamp(20px, 4vw, 56px) auto;
+  padding: clamp(24px, 4.5vw, 64px);
+  background: #191b18;
+  color: #f7f7f3;
+}
+.home-rx h2 {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.2vw, 79px);
+  line-height: .99;
+  font-weight: 400;
+  max-width: 13ch;
+  margin: 0 0 18px;
+}
+.home-rx h2 span { color: #d3eaa1; white-space: nowrap; }
+.home-rx-copy p { margin: 0 0 16px; max-width: 49ch; line-height: 1.55; color: #e2e4dc; }
+.home-rx-items { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 23px; }
+.home-rx-items li { border: 1px solid #52564d; border-radius: 100px; padding: 5px 11px; font-size: 13px; }
+.home-rx-photo { display: block; }
+.home-rx-photo img { display: block; width: 100%; height: auto; }
+.rx-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid #b5c990;
+  border-radius: 8px;
+  background: #d3eaa1;
+  color: #1b2214;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rx-action:hover { background: #e2f1c1; }
+.rx-builder { border: 1px solid #dfe4d5; border-radius: 12px; background: #f7f9f3; padding: clamp(14px, 2.5vw, 24px); margin-bottom: 20px; }
+.rx-builder p { margin: 0 0 14px; color: #31382b; font-size: 14px; line-height: 1.55; }
+.rx-groups, .rx-builder-footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rx-groups button { min-height: 40px; padding: 7px 12px; border: 1px solid #cad4bc; border-radius: 8px; color: #202b18; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.rx-groups button[aria-pressed="true"] { background: #2b3822; border-color: #2b3822; color: #fff; }
+.rx-groups button.rx-added::after { content: ' ✓'; }
+.rx-builder-footer { justify-content: space-between; gap: 12px; margin-top: 16px; }
+.rx-builder-footer p { margin: 0; font-weight: 700; }
+@media (max-width: 650px) {
+  .home-rx { grid-template-columns: 1fr; }
+  .home-rx-photo { max-width: 360px; width: 100%; justify-self: center; }
+}

@@ -114,7 +114,16 @@
       <a href="shop.html" data-shop-collection="all">Весь каталог</a>
       <a href="shop.html?collection=new-arrivals" data-shop-collection="new-arrivals">Новинки</a>
       <a href="shop.html?collection=deep-blue" data-shop-collection="deep-blue">Глубокий синий</a>
+      <a href="shop.html?collection=rx" data-shop-collection="rx">RX-комплект −15%</a>
     </nav>
+    <section class="rx-builder" id="rxBuilder" hidden aria-label="Собрать RX-комплект">
+      <p>Выбери по одной позиции из каждой категории. Скидка 15% на комплект применится в корзине автоматически. Лонгсливы в комплект не входят.</p>
+      <div class="rx-groups" id="rxGroups" role="group" aria-label="Категории RX-комплекта"></div>
+      <div class="rx-builder-footer">
+        <p id="rxProgress" role="status"></p>
+        <button type="button" class="rx-action" id="rxCart">В корзину</button>
+      </div>
+    </section>
     <div class="shop-toolbar">
       <div class="shop-count" id="shopCount">— товаров</div>
       <select class="shop-sort" id="shopSort">
@@ -199,6 +208,6 @@
 
 <script src="js/settings-loader.js?v=catalog-loading-1"></script>
 <script src="js/app.js?v=catalog-loading-1"></script>
-<script src="js/shop.js?v=catalog-loading-1"></script>
+<script src="js/shop.js?v=rx-1"></script>
 </body>
 </html>
